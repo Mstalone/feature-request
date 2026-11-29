@@ -1,24 +1,16 @@
 import pool from './db';
+import { schema } from './schema';
 
-const createTable = async () => {
+async function initDb() {
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS pedidos (
-        id SERIAL PRIMARY KEY,
-        titulo VARCHAR(150) NOT NULL,
-        categoria VARCHAR(50) NOT NULL,
-        descricao TEXT NOT NULL,
-        estado VARCHAR(30) DEFAULT 'Em revisão',
-        votos INT DEFAULT 0,
-        submetido_por VARCHAR(100) DEFAULT 'Utilizador'
-      );
-    `);
-    console.log('Tabela "pedidos" criada com sucesso na base de dados!');
-    process.exit(0);
+    await pool.query(schema);
+    console.log('Esquema da base de dados atualizado.');
   } catch (error) {
-    console.error('Erro ao criar a tabela:', error);
-    process.exit(1);
+    console.error('Erro ao atualizar o esquema:', error);
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
   }
-};
+}
 
-createTable();
+void initDb();
