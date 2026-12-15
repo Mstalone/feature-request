@@ -72,7 +72,7 @@ jobs:
       - name: Construir frontend
         working-directory: client
         run: npm run build
-              - name: Preparar artefacto para entrega
+      - name: Preparar artefacto para entrega
         uses: actions/upload-artifact@v4
         with:
           name: aplicacao-sprint-5
