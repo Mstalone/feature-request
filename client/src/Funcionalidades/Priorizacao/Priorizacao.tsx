@@ -1,15 +1,9 @@
-
 import { useEffect, useState } from 'react';
-
-interface Pedido {
-  id: number;
-  titulo: string;
-  categoria: string;
-  descricao: string;
-  estado: string;
-  votos: number;
-  submetido_por: string;
-}
+import type { Pedido } from '../../interfaces';
+import {
+  obterPedidos,
+  atualizarEstadoPedido,
+} from '../../Servicos/Pedidos';
 
 const estiloBotaoPrincipal: React.CSSProperties = {
   background: '#2563eb',
@@ -30,21 +24,10 @@ const estiloBotaoSecundario: React.CSSProperties = {
   cursor: 'pointer',
   fontWeight: 500,
 };
-
-export default function Priorizacao() {
+  export default function Priorizacao() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [aCarregar, setACarregar] = useState(true);
   const [erro, setErro] = useState('');
-
-  const obterPedidos = async (): Promise<Pedido[]> => {
-    const resposta = await fetch('http://localhost:5001/api/pedidos');
-
-    if (!resposta.ok) {
-      throw new Error('Não foi possível carregar os pedidos.');
-    }
-
-    return resposta.json();
-  };
 
   const carregarPedidos = async () => {
     try {
@@ -84,34 +67,19 @@ export default function Priorizacao() {
     };
   }, []);
 
-  const alterarEstado = async (id: number, estado: string) => {
+    const alterarEstado = async (id: number, estado: string) => {
     try {
       setErro('');
 
-      const resposta = await fetch(
-        `http://localhost:5001/api/pedidos/${id}/estado`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ estado }),
-        }
-      );
-
-      if (!resposta.ok) {
-        throw new Error('Não foi possível atualizar o estado do pedido.');
-      }
-
+      await atualizarEstadoPedido(id, estado);
       await carregarPedidos();
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Erro inesperado.');
     }
   };
-
-  const pedidosOrdenados = [...pedidos].sort(
-    (a, b) => b.votos - a.votos
-  );
+    const pedidosOrdenados = [...pedidos].sort(
+      (a, b) => b.votos - a.votos
+    );
 
   return (
     <section

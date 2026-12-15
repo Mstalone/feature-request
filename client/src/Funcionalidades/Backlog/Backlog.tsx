@@ -1,25 +1,13 @@
-
 import { useEffect, useState } from 'react';
-
-const API = 'http://localhost:5001/api';
-
-interface Pedido {
-  id: number;
-  titulo: string;
-  categoria: string;
-  descricao: string;
-  estado: string;
-  votos: number;
-  submetido_por: string;
-}
-
-interface Sprint {
-  id: number;
-  nome: string;
-  data_inicio: string;
-  data_fim: string;
-  pedidos: (Pedido & { estado_execucao: string })[];
-}
+import type { Pedido } from '../../interfaces';
+import {
+  obterSprints,
+  criarSprint as criarSprintServico,
+  adicionarPedidoSprint,
+  atualizarEstadoPedidoSprint,
+} from '../../Servicos/Sprints';
+import type { Sprint } from '../../Servicos/Sprints';
+import { obterPedidos } from '../../Servicos/Pedidos';
 
 export default function Backlog() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
@@ -36,33 +24,14 @@ export default function Backlog() {
     pedidos: Pedido[];
     sprints: Sprint[];
   }> => {
-    const [respostaPedidos, respostaSprints] = await Promise.all([
-      fetch(`${API}/pedidos`),
-      fetch(`${API}/sprints`)
+    const [dadosPedidos, dadosSprints] = await Promise.all([
+      obterPedidos(),
+      obterSprints(),
     ]);
-
-    if (!respostaPedidos.ok || !respostaSprints.ok) {
-      throw new Error('Não foi possível carregar os dados.');
-    }
-
-    const dadosPedidos: Pedido[] = await respostaPedidos.json();
-    const dadosSprints = await respostaSprints.json();
-
-    const detalhesSprints: Sprint[] = await Promise.all(
-      dadosSprints.map(async (sprint: { id: number }) => {
-        const resposta = await fetch(`${API}/sprints/${sprint.id}`);
-
-        if (!resposta.ok) {
-          throw new Error('Não foi possível carregar uma Sprint.');
-        }
-
-        return resposta.json();
-      })
-    );
 
     return {
       pedidos: dadosPedidos,
-      sprints: detalhesSprints
+      sprints: dadosSprints,
     };
   };
 
@@ -118,20 +87,11 @@ export default function Backlog() {
     setErro('');
 
     try {
-      const resposta = await fetch(`${API}/sprints`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nome,
-          data_inicio: dataInicio,
-          data_fim: dataFim
-        })
+      criarSprintServico({
+        nome,
+        data_inicio: dataInicio,
+        data_fim: dataFim,
       });
-
-      if (!resposta.ok) {
-        const dados = await resposta.json();
-        throw new Error(dados.error || 'Não foi possível criar a Sprint.');
-      }
 
       setNome('');
       setDataInicio('');
@@ -153,20 +113,11 @@ export default function Backlog() {
     setErro('');
 
     try {
-      const resposta = await fetch(`${API}/sprints/${sprintId}/pedidos`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pedido_id: pedidoId })
-      });
-
-      if (!resposta.ok) {
-        const dados = await resposta.json();
-        throw new Error(dados.error || 'Não foi possível adicionar o pedido.');
-      }
+      await adicionarPedidoSprint(sprintId, pedidoId);
 
       setPedidoSelecionado((anterior) => ({
         ...anterior,
-        [sprintId]: ''
+        [sprintId]: '',
       }));
 
       await carregarDados();
@@ -186,20 +137,7 @@ export default function Backlog() {
     setErro('');
 
     try {
-      const resposta = await fetch(
-        `${API}/sprints/${sprintId}/pedidos/${pedidoId}/estado`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ estado_execucao: estado })
-        }
-      );
-
-      if (!resposta.ok) {
-        const dados = await resposta.json();
-        throw new Error(dados.error || 'Não foi possível alterar o estado.');
-      }
-
+      await atualizarEstadoPedidoSprint(sprintId, pedidoId, estado);
       await carregarDados();
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Erro inesperado.');

@@ -1,23 +1,10 @@
-
 import { useEffect, useState } from 'react';
-
-interface Pedido {
-  id: number;
-  estado: string;
-}
-
-interface PedidoSprint {
-  id: number;
-  estado_execucao: string;
-}
-
-interface Sprint {
-  id: number;
-  pedidos: PedidoSprint[];
-}
+import type { Pedido } from '../../interfaces';
+import { obterPedidos } from '../../Servicos/Pedidos';
+import { obterSprints, type Sprint } from '../../Servicos/Sprints';
 
 export default function Metricas() {
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [pedidos, setPedidos] = useState<Pick<Pedido, 'id' | 'estado'>[]>([]);
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [aCarregar, setACarregar] = useState(true);
   const [erro, setErro] = useState('');
@@ -25,32 +12,13 @@ export default function Metricas() {
   useEffect(() => {
     const carregarMetricas = async () => {
       try {
-        const respostaPedidos = await fetch('http://localhost:5001/api/pedidos');
-        const respostaSprints = await fetch('http://localhost:5001/api/sprints');
-
-        if (!respostaPedidos.ok || !respostaSprints.ok) {
-          throw new Error('Não foi possível carregar as métricas.');
-        }
-
-        const dadosPedidos: Pedido[] = await respostaPedidos.json();
-        const dadosSprints = await respostaSprints.json();
-
-        const detalhesSprints = await Promise.all(
-          dadosSprints.map(async (sprint: { id: number }) => {
-            const resposta = await fetch(
-              `http://localhost:5001/api/sprints/${sprint.id}`
-            );
-
-            if (!resposta.ok) {
-              throw new Error('Não foi possível carregar os dados das Sprints.');
-            }
-
-            return resposta.json();
-          })
-        );
+        const [dadosPedidos, dadosSprints] = await Promise.all([
+          obterPedidos(),
+          obterSprints(),
+        ]);
 
         setPedidos(dadosPedidos);
-        setSprints(detalhesSprints);
+        setSprints(dadosSprints);
       } catch (error) {
         setErro(
           error instanceof Error ? error.message : 'Ocorreu um erro inesperado.'

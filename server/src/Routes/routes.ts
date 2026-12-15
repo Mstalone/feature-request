@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import pool from './db';
-import { atualizarPedido, lerConteudo } from './pedidos';
+import pool from '../db';
+import { atualizarPedido, lerConteudo } from '../Pedidos/pedidos';
 
 const router = Router();
 const inteiroPositivo = (valor: unknown): valor is number =>
@@ -55,6 +55,76 @@ router.post('/pedidos', async (req, res) => {
   }
 
   res.json(result.rows[0]);
+});
+
+
+// Registar um voto num pedido
+router.post('/pedidos/:id/voto', async (req, res) => {
+  const id = Number(req.params.id);
+  const { utilizador_id } = req.body;
+
+  if (!/^\d+$/.test(req.params.id) || !inteiroPositivo(id)) {
+    return res.status(400).json({ error: 'Identificador de pedido inválido.' });
+  }
+
+  const formatoUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  if (typeof utilizador_id !== 'string' || !formatoUUID.test(utilizador_id)) {
+    return res.status(400).json({ error: 'Identificador de utilizador inválido.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const pedido = await client.query(
+      'SELECT id FROM pedidos WHERE id = $1',
+      [id]
+    );
+
+    if (pedido.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Pedido não encontrado.' });
+    }
+
+    const voto = await client.query(`
+      INSERT INTO pedido_votos (pedido_id, utilizador_id)
+      VALUES ($1, $2)
+      ON CONFLICT (pedido_id, utilizador_id) DO NOTHING
+      RETURNING pedido_id
+    `, [id, utilizador_id]);
+
+    if (voto.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Já votaste neste pedido.' });
+    }
+
+    const resultado = await client.query(`
+      UPDATE pedidos
+      SET votos = COALESCE(votos, 0) + 1
+      WHERE id = $1
+      RETURNING votos
+    `, [id]);
+
+    await client.query('COMMIT');
+
+    return res.json({
+      mensagem: 'Voto registado com sucesso.',
+      votos: resultado.rows[0].votos
+    });
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Erro ao registar voto:', error);
+
+    return res.status(500).json({
+      error: 'Não foi possível registar o voto.'
+    });
+
+  } finally {
+    client.release();
+  }
 });
 
 router.get('/pedidos/:id', async (req, res) => {

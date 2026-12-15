@@ -1,11 +1,5 @@
-
 import { useState } from 'react';
-
-interface Proposta {
-  titulo: string;
-  categoria: string;
-  descricao: string;
-}
+import { gerarPropostaIA, type Proposta } from '../../Servicos/Gerador';
 
 export default function Gerador() {
   const [ideia, setIdeia] = useState('');
@@ -25,20 +19,7 @@ export default function Gerador() {
     setAGerar(true);
 
     try {
-      const resposta = await fetch('http://localhost:5001/api/gerador-ia', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ ideia })
-      });
-
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(dados.error || 'Não foi possível gerar a proposta.');
-      }
-
+      const dados = await gerarPropostaIA(ideia);
       setProposta(dados);
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Ocorreu um erro.');
@@ -46,7 +27,7 @@ export default function Gerador() {
       setAGerar(false);
     }
   };
-
+  
   return (
     <section
       style={{

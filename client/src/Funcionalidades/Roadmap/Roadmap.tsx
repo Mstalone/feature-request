@@ -1,20 +1,6 @@
-
 import { useEffect, useState } from 'react';
-
-interface Pedido {
-  id: number;
-  titulo: string;
-  estado_execucao: string;
-}
-
-interface Sprint {
-  id: number;
-  nome: string;
-  data_inicio: string;
-  data_fim: string;
-  total_pedidos: number;
-  pedidos: Pedido[];
-}
+import { obterSprints } from '../../Servicos/Sprints';
+import type { Sprint } from '../../Servicos/Sprints';
 
 export default function Roadmap() {
   const [sprints, setSprints] = useState<Sprint[]>([]);
@@ -24,30 +10,10 @@ export default function Roadmap() {
   useEffect(() => {
     const carregarRoadmap = async () => {
       try {
-        const resposta = await fetch('http://localhost:5001/api/sprints');
-
-        if (!resposta.ok) {
-          throw new Error('Não foi possível carregar as Sprints.');
-        }
-
-        const dados: Sprint[] = await resposta.json();
-
-        const sprintsComPedidos = await Promise.all(
-          dados.map(async (sprint) => {
-            const detalhe = await fetch(
-              `http://localhost:5001/api/sprints/${sprint.id}`
-            );
-
-            if (!detalhe.ok) {
-              throw new Error('Não foi possível carregar os pedidos da Sprint.');
-            }
-
-            return detalhe.json();
-          })
-        );
+        const dados = await obterSprints();
 
         setSprints(
-          sprintsComPedidos.sort(
+          dados.sort(
             (a, b) =>
               new Date(a.data_inicio).getTime() -
               new Date(b.data_inicio).getTime()

@@ -38,4 +38,11 @@ export const schema = `
     estado_execucao VARCHAR(30) NOT NULL DEFAULT 'Por iniciar'
       CHECK (estado_execucao IN ('Por iniciar', 'Em progresso', 'Concluído'))
   );
+
+  CREATE TABLE IF NOT EXISTS pedido_votos (
+    pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+    utilizador_id UUID NOT NULL,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (pedido_id, utilizador_id)
+  );
 `;

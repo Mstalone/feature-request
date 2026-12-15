@@ -1,45 +1,34 @@
 import { useEffect, useState } from 'react';
-
-interface VersaoAnterior {
-  versao: number;
-  titulo: string;
-  categoria: string;
-  descricao: string;
-  etiquetas: string[];
-  arquivada_em: string;
-}
-
-interface RespostaDetalhe {
-  pedido: { versao: number };
-  historico: VersaoAnterior[];
-}
+import {
+  obterDetalhePedido,
+  type RespostaDetalhePedido,
+} from '../../Servicos/Pedidos';
 
 export default function HistoricoPedido({ pedidoId }: { pedidoId: number }) {
-  const [dados, setDados] = useState<RespostaDetalhe | null>(null);
+  const [dados, setDados] = useState<RespostaDetalhePedido | null>(null);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function carregarHistorico() {
-      try {
-        const resposta = await fetch(
-          `http://localhost:5001/api/pedidos/${pedidoId}`,
-          { signal: controller.signal },
+      async function carregarHistorico() {
+    try {
+      const detalhe = await obterDetalhePedido(
+        pedidoId,
+        controller.signal,
+      );
+
+      if (!controller.signal.aborted) setDados(detalhe);
+    } catch (erro) {
+      if (!controller.signal.aborted) {
+        setErro(
+          erro instanceof Error
+            ? erro.message
+            : 'Erro ao carregar o histórico.',
         );
-
-        if (!resposta.ok) {
-          throw new Error(`Não foi possível carregar o histórico (${resposta.status}).`);
-        }
-
-        const detalhe: RespostaDetalhe = await resposta.json();
-        if (!controller.signal.aborted) setDados(detalhe);
-      } catch (erro) {
-        if (!controller.signal.aborted) {
-          setErro(erro instanceof Error ? erro.message : 'Erro ao carregar o histórico.');
-        }
       }
     }
+  }
 
     void carregarHistorico();
     return () => controller.abort();

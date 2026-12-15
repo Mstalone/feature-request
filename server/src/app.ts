@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
-import router from './routes';
+import router from './Routes/routes';
 
 const app = express();
 
