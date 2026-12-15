@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import HistoricoPedido from './HistoricoPedido';
+import Backlog from './Backlog';
+import Priorizacao from './Priorizacao';
+import Roadmap from './Roadmap';
+import Gerador from './Gerador';
+import Metricas from './Metricas';
 
 interface Pedido {
   id: number;
@@ -620,14 +625,21 @@ export default function App() {
   </section>
 )}
 
-          {/* OUTRAS PÁGINAS DO MENU */}
-          {['priorizacao', 'backlog', 'roadmap', 'gerador', 'metricas'].includes(paginaAtiva) && (
-            <div style={{ background: '#fff', padding: '40px', borderRadius: '12px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-              <h2 style={{ color: '#1e293b', textTransform: 'capitalize' }}>{paginaAtiva.replace('-', ' ')}</h2>
-              <p style={{ color: '#64748b' }}>Módulo em desenvolvimento conforme o planeamento do projeto.</p>
-            </div>
-          )}
 
+          {/* BACKLOG */}
+          {paginaAtiva === 'backlog' && <Backlog />}
+
+          {/* PRIORIZAÇÃO */}
+          {paginaAtiva === 'priorizacao' && <Priorizacao />}
+
+          {/* ROADMAP */}
+          {paginaAtiva === 'roadmap' && <Roadmap />}
+
+          {/* GERADOR IA */}
+          {paginaAtiva === 'gerador' && <Gerador />}
+
+          {/* MÉTRICAS */}
+          {paginaAtiva === 'metricas' && <Metricas />}
         </main>
       </div>
     </div>
