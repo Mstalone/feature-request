@@ -1,0 +1,74 @@
+name: CI - Sprint 5
+
+on:
+  push:
+    branches:
+      - sprint-5
+  pull_request:
+    branches:
+      - sprint-5
+  workflow_dispatch:
+
+jobs:
+  verificar-projeto:
+    name: Testes e verificacoes
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: casa
+          POSTGRES_PASSWORD: casa
+          POSTGRES_DB: casa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casa -d casa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: casa
+      DB_PASSWORD: casa
+      DB_NAME: casa
+
+    steps:
+      - name: Obter codigo do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Instalar dependencias do backend
+        working-directory: server
+        run: npm ci
+
+      - name: Instalar dependencias do frontend
+        working-directory: client
+        run: npm ci
+
+      - name: Verificar TypeScript do backend
+        working-directory: server
+        run: npm run typecheck
+
+      - name: Executar testes automatizados
+        working-directory: server
+        run: npm test
+
+      - name: Executar ESLint
+        working-directory: client
+        run: npm run lint
+
+      - name: Construir frontend
+        working-directory: client
+        run: npm run build
