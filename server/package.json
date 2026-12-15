@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "test": "node --import tsx --test test/pedidos.test.ts",
+  "test": "node --import tsx --test test/pedidos.test.ts test/sprints.test.ts",
   "dev": "node --import tsx src/server.ts",
   "db:init": "node --import tsx src/init-db.ts",
   "typecheck": "tsc --noEmit"

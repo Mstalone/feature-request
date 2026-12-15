@@ -114,3 +114,152 @@ test('guarda a versão anterior quando editamos o pedido', async () => {
   assert.equal(detalhe.historico[0].versao, 1);
   assert.equal(detalhe.historico[0].titulo, 'Exportar relatórios');
 });
+
+test('regista um voto num pedido e atualiza a contagem', async () => {
+  const criacao = await enviarJson(url, 'POST', pedidoTeste);
+  assert.equal(criacao.status, 201);
+
+  const pedido = await criacao.json();
+  const utilizadorId = '11111111-1111-4111-8111-111111111111';
+
+  const voto = await fetch(`${url}/${pedido.id}/voto`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ utilizador_id: utilizadorId }),
+  });
+
+  assert.equal(voto.status, 200);
+
+  const resultado = await voto.json();
+  assert.equal(resultado.votos, 1);
+});
+
+test('impede o mesmo utilizador de votar duas vezes no mesmo pedido', async () => {
+  const criacao = await enviarJson(url, 'POST', pedidoTeste);
+  assert.equal(criacao.status, 201);
+
+  const pedido = await criacao.json();
+  const utilizadorId = '22222222-2222-4222-8222-222222222222';
+
+  const dadosVoto = {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ utilizador_id: utilizadorId }),
+  };
+
+  const primeiroVoto = await fetch(`${url}/${pedido.id}/voto`, dadosVoto);
+  assert.equal(primeiroVoto.status, 200);
+
+  const segundoVoto = await fetch(`${url}/${pedido.id}/voto`, dadosVoto);
+  assert.equal(segundoVoto.status, 409);
+
+  const resultado = await segundoVoto.json();
+  assert.equal(resultado.error, 'Já votaste neste pedido.');
+
+  const consulta = await fetch(`${url}/${pedido.id}`);
+  assert.equal(consulta.status, 200);
+
+  const detalhe = await consulta.json();
+  assert.equal(detalhe.pedido.votos, 1);
+});
+
+test('consulta a lista de pedidos', async () => {
+  const criacao = await enviarJson(url, 'POST', pedidoTeste);
+  assert.equal(criacao.status, 201);
+
+  const pedido = await criacao.json();
+
+  const resposta = await fetch(url);
+  assert.equal(resposta.status, 200);
+
+  const pedidos = await resposta.json();
+
+  assert.ok(
+    pedidos.some((item: { id: number }) => item.id === pedido.id),
+  );
+});
+
+test('atualiza o estado de um pedido para Aprovado', async () => {
+  const criacao = await enviarJson(url, 'POST', pedidoTeste);
+  assert.equal(criacao.status, 201);
+
+  const pedido = await criacao.json();
+
+  const resposta = await fetch(`${url}/${pedido.id}/estado`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado: 'Aprovado' }),
+  });
+
+  assert.equal(resposta.status, 200);
+
+  const resultado = await resposta.json();
+  assert.equal(resultado.estado, 'Aprovado');
+});
+test('rejeita um estado inválido', async () => {
+  const criacao = await enviarJson(url, 'POST', pedidoTeste);
+  const pedido = await criacao.json();
+
+  const resposta = await fetch(`${url}/${pedido.id}/estado`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado: 'Inválido' }),
+  });
+
+  assert.equal(resposta.status, 400);
+});
+
+test('rejeita um identificador de pedido inválido', async () => {
+  const resposta = await fetch(`${url}/abc/estado`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado: 'Aprovado' }),
+  });
+
+  assert.equal(resposta.status, 400);
+});
+
+test('devolve 404 ao consultar um pedido inexistente', async () => {
+  const resposta = await fetch(`${url}/2147483647`);
+
+  assert.equal(resposta.status, 404);
+});
+
+test('rejeita uma ideia vazia no Gerador IA', async () => {
+  const resposta = await enviarJson(
+    url.replace('/pedidos', '/gerador-ia'),
+    'POST',
+    { ideia: '' },
+  );
+
+  assert.equal(resposta.status, 400);
+
+  const resultado = await resposta.json();
+  assert.equal(resultado.error, 'Escreve uma ideia para gerar o pedido.');
+});
+
+test('rejeita uma ideia que não seja texto no Gerador IA', async () => {
+  const resposta = await enviarJson(
+    url.replace('/pedidos', '/gerador-ia'),
+    'POST',
+    { ideia: 123 },
+  );
+
+  assert.equal(resposta.status, 400);
+
+  const resultado = await resposta.json();
+  assert.equal(resultado.error, 'Escreve uma ideia para gerar o pedido.');
+});
+
+test('rejeita uma ideia com mais de 2000 caracteres no Gerador IA', async () => {
+  const resposta = await enviarJson(
+    url.replace('/pedidos', '/gerador-ia'),
+    'POST',
+    { ideia: 'A'.repeat(2001) },
+  );
+
+  assert.equal(resposta.status, 400);
+
+  const resultado = await resposta.json();
+  assert.equal(resultado.error, 'A ideia não pode ultrapassar 2000 caracteres.');
+});
